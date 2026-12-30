@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  formatClock,
+  formatCountdown,
+  getActiveIqomah,
+  getNextPrayer,
+} from '../src/utils/signageTime.js';
+
+const today = {
+  subuh: { key: 'subuh', name: 'Subuh', time: '04:30' },
+  syuruq: { key: 'syuruq', name: 'Syuruq', time: '05:45' },
+  dzuhur: { key: 'dzuhur', name: 'Dzuhur', time: '12:00' },
+  ashar: { key: 'ashar', name: 'Ashar', time: '15:15' },
+  maghrib: { key: 'maghrib', name: 'Maghrib', time: '18:00' },
+  isya: { key: 'isya', name: 'Isya', time: '19:15' },
+};
+
+test('next prayer skips Syuruq and selects the next obligatory prayer', () => {
+  const now = new Date(2026, 11, 30, 5, 0);
+
+  assert.equal(getNextPrayer(now, today, null).key, 'dzuhur');
+});
+
+test('after Isya, next prayer is tomorrow morning Subuh', () => {
+  const now = new Date(2026, 11, 30, 20, 0);
+  const tomorrow = { subuh: { key: 'subuh', name: 'Subuh', time: '04:31' } };
+
+  const nextPrayer = getNextPrayer(now, today, tomorrow);
+
+  assert.equal(nextPrayer.key, 'subuh');
+  assert.equal(nextPrayer.target.getDate(), 31);
+  assert.equal(nextPrayer.target.getHours(), 4);
+});
+
+test('does not invent a countdown when today schedule is unavailable', () => {
+  const now = new Date(2026, 11, 30, 20, 0);
+  const tomorrow = { subuh: { key: 'subuh', name: 'Subuh', time: '04:31' } };
+
+  assert.equal(getNextPrayer(now, null, tomorrow), null);
+});
+
+test('countdown formats remaining time as HH:MM:SS', () => {
+  const now = new Date(2026, 11, 30, 10, 0, 0);
+  const target = new Date(2026, 11, 30, 11, 2, 3);
+
+  assert.equal(formatCountdown(now, target), '01:02:03');
+  assert.equal(formatCountdown(target, now), '00:00:00');
+});
+
+test('clock always uses HH:MM:SS separators', () => {
+  assert.equal(formatClock(new Date(2026, 11, 30, 1, 2, 3)), '01:02:03');
+});
+
+test('iqomah countdown is active only within the configured prayer delay', () => {
+  const delays = [{ nama: 'Maghrib', jeda_solat: '00:10:00' }];
+
+  const active = getActiveIqomah(new Date(2026, 11, 30, 18, 5), today, delays);
+  const expired = getActiveIqomah(new Date(2026, 11, 30, 18, 10), today, delays);
+
+  assert.equal(active.key, 'maghrib');
+  assert.equal(active.target.getMinutes(), 10);
+  assert.equal(expired, null);
+});
+
+test('invalid iqomah duration does not start a countdown', () => {
+  const delays = [{ nama: 'Maghrib', jeda_solat: 'ten minutes' }];
+
+  assert.equal(getActiveIqomah(new Date(2026, 11, 30, 18, 5), today, delays), null);
+});

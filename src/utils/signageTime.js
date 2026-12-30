@@ -1,0 +1,127 @@
+export const prayerOrder = [
+  { key: 'subuh', name: 'Subuh' },
+  { key: 'syuruq', name: 'Syuruq' },
+  { key: 'dzuhur', name: 'Dzuhur' },
+  { key: 'ashar', name: 'Ashar' },
+  { key: 'maghrib', name: 'Maghrib' },
+  { key: 'isya', name: 'Isya' },
+];
+
+const countedPrayerKeys = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+const iqomahPrayerAliases = {
+  subuh: ['subuh', 'shubuh', 'fajr'],
+  dzuhur: ['dzuhur', 'zuhur', 'dhuhr'],
+  ashar: ['ashar', 'asr'],
+  maghrib: ['maghrib'],
+  isya: ['isya', 'isha'],
+};
+
+export function localDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function formatClock(date) {
+  return [date.getHours(), date.getMinutes(), date.getSeconds()]
+    .map((part) => String(part).padStart(2, '0'))
+    .join(':');
+}
+
+export function formatGregorianDate(date) {
+  return new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+}
+
+export function formatHijriDate(date) {
+  return new Intl.DateTimeFormat('id-ID-u-ca-islamic', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+}
+
+export function getNextPrayer(now, todaySchedule, tomorrowSchedule) {
+  if (!todaySchedule) return null;
+
+  const today = countedPrayerKeys
+    .map((key) => ({ key, prayer: todaySchedule?.[key] }))
+    .filter(({ prayer }) => prayer);
+
+  for (const { key, prayer } of today) {
+    const [hours, minutes] = prayer.time.split(':').map(Number);
+    const target = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      hours,
+      minutes,
+    );
+    if (target > now) return { ...prayer, key, target };
+  }
+
+  const nextFajr = tomorrowSchedule?.subuh;
+  if (!nextFajr) return null;
+
+  const [hours, minutes] = nextFajr.time.split(':').map(Number);
+  const target = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+    hours,
+    minutes,
+  );
+  return { ...nextFajr, key: 'subuh', target };
+}
+
+export function getActiveIqomah(now, todaySchedule, delays) {
+  if (!todaySchedule || !Array.isArray(delays)) return null;
+
+  for (const key of countedPrayerKeys) {
+    const prayer = todaySchedule[key];
+    if (!prayer) continue;
+
+    const prayerAliases = iqomahPrayerAliases[key];
+    const delay = delays.find((item) =>
+      prayerAliases.includes(String(item.nama).trim().toLocaleLowerCase('id-ID')),
+    );
+    if (!delay) continue;
+
+    const duration = /^(\d{1,2}):([0-5]\d)(?::([0-5]\d)(?:\.\d+)?)?$/.exec(
+      String(delay.jeda_solat),
+    );
+    if (!duration) continue;
+
+    const durationSeconds =
+      Number(duration[1]) * 3600 + Number(duration[2]) * 60 + Number(duration[3] ?? 0);
+    if (durationSeconds === 0) continue;
+
+    const [hours, minutes] = prayer.time.split(':').map(Number);
+    const startedAt = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      hours,
+      minutes,
+    );
+    const endsAt = new Date(startedAt.getTime() + durationSeconds * 1000);
+    if (now >= startedAt && now < endsAt) {
+      return { ...prayer, key, target: endsAt };
+    }
+  }
+
+  return null;
+}
+
+export function formatCountdown(now, target) {
+  const seconds = Math.max(0, Math.ceil((target.getTime() - now.getTime()) / 1000));
+  const hours = String(Math.floor(seconds / 3600)).padStart(2, '0');
+  const minutes = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+  const remainder = String(seconds % 60).padStart(2, '0');
+  return `${hours}:${minutes}:${remainder}`;
+}

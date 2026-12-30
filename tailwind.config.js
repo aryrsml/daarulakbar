@@ -1,10 +1,7 @@
-tailwind.config = {
+export default {
+  content: ['./index.html', './src/**/*.{vue,js}'],
   theme: {
-    extend: {
-      fontFamily: {
-        'sans': ['Inter','sans-serif'],
-        'arab': ['Scheherazade New','Amiri','serif'],
-      }
-    }
-  }
+    extend: {},
+  },
+  plugins: [],
 };

@@ -75,13 +75,16 @@ input {
 
 .prayer-list {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 1.2vh;
-  margin: 3vh 0;
+  /* Kotak jadwal merentang sampai bawah sidebar; 3vh hanya celah dari logo. */
+  margin: 3vh 0 0;
 }
 
 .prayer-item {
   display: flex;
+  flex: 1;
   min-height: 10.2vh;
   align-items: center;
   justify-content: space-between;
@@ -121,12 +124,6 @@ input {
   50% {
     box-shadow: 0 0 2.2rem rgb(233 194 110 / 42%);
   }
-}
-
-.sidebar-note {
-  margin: 0;
-  color: rgb(230 237 230 / 48%);
-  font-size: clamp(0.7rem, 0.8vw, 0.9rem);
 }
 
 .signage-main {
@@ -220,21 +217,27 @@ input {
   text-align: center;
 }
 
+/* Frame hadis mentok ke sidebar dan tepi kanan layar: margin area utama dinegatifkan,
+   sementara teks di dalamnya tetap sejajar dengan jam dan ticker. */
 .hadith-card {
+  max-width: none;
   max-height: 48vh;
+  align-self: stretch;
+  margin-inline: -3vw;
+  padding-inline: 3vw;
   overflow: hidden;
 }
 
 .hadith-arab {
   margin: 1rem 0 0.6rem;
   font-family: "Noto Naskh Arabic", "Traditional Arabic", serif;
-  font-size: calc(clamp(1.2rem, 2vw, 2.2rem) * var(--hadith-scale, 1));
+  font-size: calc(clamp(1.2rem, 2.5vw, 2.8rem) * var(--hadith-scale, 1));
   line-height: 1.6;
 }
 
 .hadith-translation {
   margin: 0.45rem 0 0;
-  font-size: calc(clamp(0.95rem, 1.5vw, 1.6rem) * var(--hadith-scale, 1));
+  font-size: calc(clamp(0.95rem, 1.9vw, 2rem) * var(--hadith-scale, 1));
   line-height: 1.45;
 }
 
@@ -312,6 +315,7 @@ input {
 
 .countdown-badge {
   display: flex;
+  align-self: flex-start;
   align-items: center;
   gap: 1rem;
   padding: 0.8vh 1.2vw;
@@ -386,12 +390,13 @@ input {
 }
 
 .static-footer {
+  align-self: flex-start;
   margin: 0;
   color: #fff8e4;
   font-size: clamp(0.68rem, 0.9vw, 1rem);
   font-weight: 700;
   letter-spacing: 0.1em;
-  text-align: right;
+  text-align: left;
 }
 
 @keyframes ticker-scroll {
@@ -786,10 +791,6 @@ input {
     font-size: 1.05rem;
   }
 
-  .sidebar-note {
-    display: none;
-  }
-
   .signage-main {
     width: 100%;
     min-height: 65vh;
@@ -846,6 +847,7 @@ input {
 
   .hadith-card {
     max-height: 34vh;
+    margin-inline: 0;
     padding: 1.1rem 0.9rem;
   }
 

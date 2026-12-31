@@ -1,4 +1,4 @@
-const tables = {
+export const tables = {
   settings: 'masjid_settings',
   pengurus: 'masjid_pengurus',
   kas: 'masjid_kas_summary',

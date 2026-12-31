@@ -149,8 +149,6 @@ onUnmounted(() => {
             <time>{{ prayerTime(item.key) }}</time>
           </article>
         </div>
-
-        <p class="sidebar-note">Waktu setempat</p>
       </aside>
 
       <section class="signage-main">

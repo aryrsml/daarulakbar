@@ -24,6 +24,12 @@ const iqomahDelays = computed(() => masjid.data.value.jedawaktu);
 const clock = useSignageClock(prayer.todaySchedule, prayer.tomorrowSchedule, iqomahDelays);
 const dailyHadith = useDailyHadith();
 const currentPrayer = computed(() => clock.currentPrayer.value);
+const activeAnnouncement = computed(() => clock.activeAnnouncement.value);
+const screenMode = computed(() => {
+  if (clock.activeIqomah.value) return 'iqomah';
+  if (activeAnnouncement.value) return 'announcement';
+  return 'main';
+});
 const iqomahCountdown = computed(() => {
   const activeIqomah = clock.activeIqomah.value;
   return activeIqomah ? formatCountdown(clock.now.value, activeIqomah.target) : null;
@@ -102,6 +108,10 @@ watch(
   },
 );
 
+watch(screenMode, (mode) => {
+  if (mode === 'main') nextTick(fitHadith);
+});
+
 onMounted(() => {
   scheduleTickerSwitch();
   fitHadith();
@@ -116,15 +126,36 @@ onUnmounted(() => {
 
 <template>
   <main class="signage-screen">
-    <section v-if="clock.activeIqomah.value" class="iqomah-screen" role="status" aria-live="off">
-      <p class="eyebrow">MASJID DAARUL AKBAR</p>
-      <h1>Waktu Iqomah</h1>
-      <h2>{{ clock.activeIqomah.value.name }}</h2>
-      <strong class="iqomah-countdown">{{ iqomahCountdown }}</strong>
-      <p>Sempurnakan wudhu, masuk barisan, luruskan shaf.</p>
-    </section>
+    <Transition name="page-fade" mode="out-in">
+      <section
+        v-if="screenMode === 'iqomah'"
+        key="iqomah"
+        class="iqomah-screen"
+        role="status"
+        aria-live="off"
+      >
+        <p class="eyebrow">MASJID DAARUL AKBAR</p>
+        <h1>Waktu Iqomah</h1>
+        <h2>{{ clock.activeIqomah.value.name }}</h2>
+        <strong class="iqomah-countdown">{{ iqomahCountdown }}</strong>
+        <p>Sesungguhnya doa yang tidak tertolak adalah doa di antara adzan dan iqamah, maka berdoalah</p>
+      </section>
 
-    <template v-else>
+      <section
+        v-else-if="screenMode === 'announcement'"
+        key="announcement"
+        class="announcement-screen"
+        role="status"
+        aria-live="off"
+      >
+        <span class="announcement-rule"></span>
+        <h1>{{ activeAnnouncement.title }}</h1>
+        <p v-if="activeAnnouncement.subtitle" class="announcement-subtitle">
+          {{ activeAnnouncement.subtitle }}
+        </p>
+      </section>
+
+      <div v-else key="main" class="signage-layout">
       <aside class="prayer-sidebar">
         <div class="mosque-brand">
           <img
@@ -216,12 +247,47 @@ onUnmounted(() => {
           </div>
 
           <div class="ticker-row">
-            <strong class="ticker-label">{{ tickerLabel }}</strong>
+            <strong class="ticker-label">
+              <span :key="tickerPanel" class="ticker-label-content">
+                <svg
+                  v-if="tickerPanel === 'kas'"
+                  class="ticker-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1" />
+                  <path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2H5a2 2 0 0 1-2-2Z" />
+                  <circle cx="16.5" cy="13.5" r="1.3" fill="currentColor" stroke="none" />
+                </svg>
+                <svg
+                  v-else
+                  class="ticker-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+                <span>{{ tickerLabel }}</span>
+              </span>
+            </strong>
             <div class="ticker-window">
               <div
                 :key="tickerPanel"
                 class="ticker-text"
-                :style="{ animationDuration: `${tickerDuration}s` }"
+                :style="{ '--ticker-duration': `${tickerDuration}s` }"
               >
                 <span>{{ tickerText }}</span>
                 <span aria-hidden="true">{{ tickerText }}</span>
@@ -231,6 +297,7 @@ onUnmounted(() => {
           <p class="static-footer">{{ settings.static_footer_text }}</p>
         </footer>
       </section>
-    </template>
+      </div>
+    </Transition>
   </main>
 </template>

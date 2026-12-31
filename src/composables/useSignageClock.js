@@ -1,28 +1,15 @@
 import { computed, onMounted, onUnmounted, ref, unref } from 'vue';
+import { createNowSource } from '../utils/devClock';
 import {
   formatClock,
   formatCountdown,
   formatGregorianDate,
   formatHijriDate,
+  getActiveAnnouncement,
   getActiveIqomah,
   getCurrentPrayer,
   getNextPrayer,
 } from '../utils/signageTime';
-
-function createNowSource() {
-  if (import.meta.env.DEV) {
-    const testNow = new URLSearchParams(window.location.search).get('testNow');
-    if (testNow && /^\d{2}:\d{2}(?::\d{2})?$/.test(testNow)) {
-      const [hours, minutes, seconds = 0] = testNow.split(':').map(Number);
-      const base = new Date();
-      base.setHours(hours, minutes, seconds, 0);
-      const baseMs = base.getTime();
-      const startedAt = Date.now();
-      return () => new Date(baseMs + (Date.now() - startedAt));
-    }
-  }
-  return () => new Date();
-}
 
 export function useSignageClock(todaySchedule, tomorrowSchedule, jedawaktuRows) {
   const readNow = createNowSource();
@@ -46,6 +33,9 @@ export function useSignageClock(todaySchedule, tomorrowSchedule, jedawaktuRows) 
   const activeIqomah = computed(() =>
     getActiveIqomah(now.value, unref(todaySchedule), unref(jedawaktuRows)),
   );
+  const activeAnnouncement = computed(() =>
+    getActiveAnnouncement(now.value, unref(todaySchedule), unref(jedawaktuRows)),
+  );
 
   return {
     now,
@@ -55,6 +45,7 @@ export function useSignageClock(todaySchedule, tomorrowSchedule, jedawaktuRows) 
     nextPrayer,
     currentPrayer,
     activeIqomah,
+    activeAnnouncement,
     countdown: computed(() =>
       nextPrayer.value ? formatCountdown(now.value, nextPrayer.value.target) : null,
     ),

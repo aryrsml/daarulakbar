@@ -34,6 +34,31 @@ input {
   background: #071a17;
 }
 
+.signage-layout {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+/* Transisi sederhana antar halaman signage dan rute. */
+.page-fade-enter-active {
+  transition: opacity 0.32s ease, transform 0.32s ease;
+}
+
+.page-fade-leave-active {
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.page-fade-enter-from {
+  opacity: 0;
+  transform: translateY(1.5vh) scale(0.99);
+}
+
+.page-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-1.5vh) scale(0.99);
+}
+
 .prayer-sidebar {
   z-index: 1;
   display: flex;
@@ -291,6 +316,51 @@ input {
   font-size: clamp(1rem, 1.8vw, 1.8rem);
 }
 
+.announcement-screen {
+  display: flex;
+  width: 100%;
+  min-height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4vh 5vw;
+  background:
+    radial-gradient(ellipse at 50% 20%, rgb(216 188 120 / 16%), transparent 44%),
+    linear-gradient(145deg, #153c32, #071a17 72%);
+  text-align: center;
+}
+
+.announcement-rule {
+  display: block;
+  width: clamp(3rem, 6vw, 7rem);
+  height: 3px;
+  margin-bottom: clamp(1.2rem, 3vh, 2.6rem);
+  border-radius: 999px;
+  background: #e9c26e;
+}
+
+.announcement-screen h1 {
+  max-width: 92vw;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(2.1rem, 5.6vw, 5.8rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  text-wrap: balance;
+  text-shadow: 0 3px 28px rgb(0 0 0 / 45%);
+}
+
+.announcement-subtitle {
+  max-width: 88vw;
+  margin: clamp(1.2rem, 2.6vh, 2.4rem) 0 0;
+  color: #e9c26e;
+  font-size: clamp(1.1rem, 2.7vw, 2.9rem);
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
 .welcome-rule {
   display: block;
   width: 3rem;
@@ -318,7 +388,8 @@ input {
   align-self: flex-start;
   align-items: center;
   gap: 1rem;
-  padding: 0.8vh 1.2vw;
+  margin-left: -3vw;
+  padding: 0.8vh 1.2vw 0.8vh calc(3vw + 1.2vw);
   border: 1px solid rgb(233 194 110 / 52%);
   border-radius: 999px;
   background: rgb(5 20 17 / 76%);
@@ -348,7 +419,8 @@ input {
 
 .ticker-row {
   display: flex;
-  width: 100%;
+  width: calc(100% + 6vw);
+  margin-inline: -3vw;
   min-height: 5.5vh;
   align-items: center;
   overflow: hidden;
@@ -362,12 +434,25 @@ input {
   align-self: stretch;
   display: flex;
   align-items: center;
-  padding: 0 1vw;
+  padding: 0 1vw 0 calc(3vw + 1vw);
   background: #b58a3d;
   color: #111b15;
   font-size: clamp(0.72rem, 0.95vw, 1rem);
   letter-spacing: 0.06em;
   white-space: nowrap;
+}
+
+.ticker-label-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  animation: ticker-swap-in 0.35s ease both;
+}
+
+.ticker-icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
 }
 
 .ticker-window {
@@ -380,9 +465,31 @@ input {
   display: inline-flex;
   white-space: nowrap;
   will-change: transform;
-  animation: ticker-scroll 34s linear infinite;
+  animation:
+    ticker-fade-in 0.35s ease both,
+    ticker-scroll var(--ticker-duration, 34s) linear infinite;
   color: #f3f2e9;
   font-size: clamp(0.8rem, 1.05vw, 1.15rem);
+}
+
+@keyframes ticker-swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.45rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ticker-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .ticker-text span {
@@ -391,7 +498,7 @@ input {
 
 .static-footer {
   align-self: flex-start;
-  margin: 0;
+  margin: 0 0 0 -3vw;
   color: #fff8e4;
   font-size: clamp(0.68rem, 0.9vw, 1rem);
   font-weight: 700;
@@ -765,6 +872,11 @@ input {
     flex-direction: column;
   }
 
+  .signage-layout {
+    min-height: 100svh;
+    flex-direction: column;
+  }
+
   .prayer-sidebar {
     width: 100%;
     min-width: 0;
@@ -825,10 +937,13 @@ input {
 
   .countdown-badge {
     gap: 0.65rem;
+    margin-left: 0;
     padding: 0.55rem 0.8rem;
   }
 
   .ticker-row {
+    width: 100%;
+    margin-inline: 0;
     min-height: 2.8rem;
   }
 
@@ -842,6 +957,7 @@ input {
   }
 
   .static-footer {
+    margin-left: 0;
     font-size: 0.65rem;
   }
 

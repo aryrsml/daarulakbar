@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   formatClock,
   formatCountdown,
+  getActiveAnnouncement,
   getActiveIqomah,
   getCurrentPrayer,
   getNextPrayer,
@@ -97,4 +98,59 @@ test('Friday still runs iqomah countdown for non-dzuhur prayers', () => {
   const fridayAshar = getActiveIqomah(new Date(2027, 0, 1, 15, 20), today, delays);
 
   assert.equal(fridayAshar?.key, 'ashar');
+});
+
+test('announcement appears for 15 minutes after iqomah countdown ends', () => {
+  const delays = [{ nama: 'Maghrib', jeda_solat: '00:10:00' }];
+  // Maghrib 18:00 + iqomah 10 menit => pengumuman 18:10 s.d. 18:25
+  const early = getActiveAnnouncement(new Date(2026, 11, 30, 18, 9, 59), today, delays);
+  const active = getActiveAnnouncement(new Date(2026, 11, 30, 18, 10), today, delays);
+  const middle = getActiveAnnouncement(new Date(2026, 11, 30, 18, 24, 59), today, delays);
+  const expired = getActiveAnnouncement(new Date(2026, 11, 30, 18, 25), today, delays);
+
+  assert.equal(early, null);
+  assert.equal(active.key, 'maghrib');
+  assert.equal(active.title, 'Waktu sholat telah tiba');
+  assert.equal(active.subtitle, 'Masuk barisan, luruskan niat, rapatkan shaf');
+  assert.equal(active.target.getMinutes(), 25);
+  assert.equal(middle.key, 'maghrib');
+  assert.equal(expired, null);
+});
+
+test('announcement does not appear if iqomah delay is not configured', () => {
+  const delays = [];
+
+  assert.equal(getActiveAnnouncement(new Date(2026, 11, 30, 18, 12), today, delays), null);
+});
+
+test('Friday dzuhur shows khutbah announcement for 30 minutes without iqomah', () => {
+  const delays = [{ nama: 'Dzuhur', jeda_solat: '00:10:00' }];
+  const fridaySchedule = {
+    ...today,
+    dzuhur: { key: 'dzuhur', name: 'Dzuhur', time: '12:00' },
+  };
+
+  const before = getActiveAnnouncement(new Date(2027, 0, 1, 11, 59, 59), fridaySchedule, delays);
+  const active = getActiveAnnouncement(new Date(2027, 0, 1, 12, 0), fridaySchedule, delays);
+  const nearEnd = getActiveAnnouncement(new Date(2027, 0, 1, 12, 29, 59), fridaySchedule, delays);
+  const expired = getActiveAnnouncement(new Date(2027, 0, 1, 12, 30), fridaySchedule, delays);
+  const iqomah = getActiveIqomah(new Date(2027, 0, 1, 12, 5), fridaySchedule, delays);
+
+  assert.equal(before, null);
+  assert.equal(active.key, 'dzuhur');
+  assert.equal(active.variant, 'jumat');
+  assert.equal(active.title, 'Dengarkan khutbah dan laksanakan sholat jumat');
+  assert.equal(active.target.getMinutes(), 30);
+  assert.equal(nearEnd.key, 'dzuhur');
+  assert.equal(expired, null);
+  assert.equal(iqomah, null);
+});
+
+test('non-Friday dzuhur still requires iqomah delay before announcement', () => {
+  const delays = [{ nama: 'Dzuhur', jeda_solat: '00:10:00' }];
+
+  const announcement = getActiveAnnouncement(new Date(2026, 11, 30, 12, 15), today, delays);
+
+  assert.equal(announcement?.key, 'dzuhur');
+  assert.equal(announcement?.variant, 'prayer');
 });

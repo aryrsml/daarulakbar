@@ -101,6 +101,39 @@ export function getCurrentPrayer(now, todaySchedule) {
   return currentKey;
 }
 
+const PRAYER_ANNOUNCEMENT_DURATION_MS = 15 * 60 * 1000;
+const FRIDAY_KHUTBAH_DURATION_MS = 30 * 60 * 1000;
+
+function getPrayerStart(now, prayer) {
+  const [hours, minutes] = prayer.time.split(':').map(Number);
+  return new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    hours,
+    minutes,
+  );
+}
+
+function getIqomahDurationSeconds(key, delays) {
+  if (!Array.isArray(delays)) return 0;
+
+  const prayerAliases = iqomahPrayerAliases[key];
+  const delay = delays.find((item) =>
+    prayerAliases.includes(String(item.nama).trim().toLocaleLowerCase('id-ID')),
+  );
+  if (!delay) return 0;
+
+  const duration = /^(\d{1,2}):([0-5]\d)(?::([0-5]\d)(?:\.\d+)?)?$/.exec(
+    String(delay.jeda_solat),
+  );
+  if (!duration) return 0;
+
+  const durationSeconds =
+    Number(duration[1]) * 3600 + Number(duration[2]) * 60 + Number(duration[3] ?? 0);
+  return durationSeconds;
+}
+
 export function getActiveIqomah(now, todaySchedule, delays) {
   if (!todaySchedule || !Array.isArray(delays)) return null;
 
@@ -111,32 +144,59 @@ export function getActiveIqomah(now, todaySchedule, delays) {
     if (!prayer) continue;
     if (isFriday && key === 'dzuhur') continue;
 
-    const prayerAliases = iqomahPrayerAliases[key];
-    const delay = delays.find((item) =>
-      prayerAliases.includes(String(item.nama).trim().toLocaleLowerCase('id-ID')),
-    );
-    if (!delay) continue;
-
-    const duration = /^(\d{1,2}):([0-5]\d)(?::([0-5]\d)(?:\.\d+)?)?$/.exec(
-      String(delay.jeda_solat),
-    );
-    if (!duration) continue;
-
-    const durationSeconds =
-      Number(duration[1]) * 3600 + Number(duration[2]) * 60 + Number(duration[3] ?? 0);
+    const durationSeconds = getIqomahDurationSeconds(key, delays);
     if (durationSeconds === 0) continue;
 
-    const [hours, minutes] = prayer.time.split(':').map(Number);
-    const startedAt = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-      hours,
-      minutes,
-    );
+    const startedAt = getPrayerStart(now, prayer);
     const endsAt = new Date(startedAt.getTime() + durationSeconds * 1000);
     if (now >= startedAt && now < endsAt) {
       return { ...prayer, key, target: endsAt };
+    }
+  }
+
+  return null;
+}
+
+export function getActiveAnnouncement(now, todaySchedule, delays) {
+  if (!todaySchedule) return null;
+
+  const isFriday = now.getDay() === 5;
+
+  for (const key of countedPrayerKeys) {
+    const prayer = todaySchedule[key];
+    if (!prayer) continue;
+
+    const startedAt = getPrayerStart(now, prayer);
+
+    if (isFriday && key === 'dzuhur') {
+      const target = new Date(startedAt.getTime() + FRIDAY_KHUTBAH_DURATION_MS);
+      if (now >= startedAt && now < target) {
+        return {
+          ...prayer,
+          key,
+          target,
+          variant: 'jumat',
+          title: 'Dengarkan khutbah dan laksanakan sholat jumat',
+          subtitle: '',
+        };
+      }
+      continue;
+    }
+
+    const durationSeconds = getIqomahDurationSeconds(key, delays);
+    if (durationSeconds === 0) continue;
+
+    const announcementStart = new Date(startedAt.getTime() + durationSeconds * 1000);
+    const target = new Date(announcementStart.getTime() + PRAYER_ANNOUNCEMENT_DURATION_MS);
+    if (now >= announcementStart && now < target) {
+      return {
+        ...prayer,
+        key,
+        target,
+        variant: 'prayer',
+        title: 'Waktu sholat telah tiba',
+        subtitle: 'Masuk barisan, luruskan niat, rapatkan shaf',
+      };
     }
   }
 

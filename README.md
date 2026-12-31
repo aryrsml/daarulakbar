@@ -18,15 +18,23 @@ npm test
 npm run build
 ```
 
-## Testing layar jeda iqomah (mode dev)
+## Testing layar jeda iqomah & pengumuman (mode dev)
 
-Tambahkan jeda untuk waktu sholat di `/admin` (menu **Jeda iqomah**, misal `Subuh` = 15 menit), lalu buka signage dengan override jam khusus `npm run dev`:
+Tambahkan jeda untuk waktu sholat di `/admin` (menu **Jeda iqomah**, misal `Subuh` = 15 menit), lalu buka signage dengan override waktu khusus `npm run dev`. Query `testNow` (`HH:MM` atau `HH:MM:SS`) menggeser jam, sedangkan `testDate` (`YYYY-MM-DD`) menggeser tanggal beserta jadwal sholat hari tersebut:
 
 ```
 http://localhost:5173/?testNow=04:20
+http://localhost:5173/?testDate=2026-12-31&testNow=18:25:50
+http://localhost:5173/?testDate=2027-01-01&testNow=11:59:50
 ```
 
-Ganti `04:20` dengan waktu beberapa menit setelah adzan sholat yang diuji. Override ini hanya aktif di mode development (`import.meta.env.DEV`) dan diabaikan pada build produksi. Di produksi, uji dengan mengatur jam perangkat mendekati waktu sholat.
+Dengan data jeda iqomah saat ini (Maghrib 12 menit, jadwal kota 1108):
+
+- `?testDate=2026-12-31&testNow=18:25:50` — sisa jeda iqomah Maghrib 10 detik, lalu masuk layar **Waktu sholat telah tiba** selama 15 menit (18:26–18:41).
+- `?testDate=2026-12-31&testNow=18:30:00` — langsung berada di layar pengumuman setelah iqomah.
+- `?testDate=2027-01-01&testNow=11:59:50` — hari Jumat, tepat pukul 12:00 masuk layar **Dengarkan khutbah dan laksanakan sholat jumat** selama 30 menit (12:00–12:30) tanpa jeda iqomah.
+
+Override ini hanya aktif di mode development (`import.meta.env.DEV`) dan diabaikan pada build produksi. Di produksi, uji dengan mengatur jam perangkat mendekati waktu sholat.
 
 ## Data dan integrasi
 

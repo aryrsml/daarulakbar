@@ -1,4 +1,5 @@
 import { onMounted, onUnmounted, ref, unref, watch } from 'vue';
+import { getScheduleNow } from '../utils/devClock';
 import { localDateKey, prayerOrder } from '../utils/signageTime';
 
 const apiBaseUrl = 'https://api.myquran.com/v2/sholat/jadwal';
@@ -84,7 +85,7 @@ export function usePrayerSchedule(cityId) {
     }
 
     loading.value = true;
-    const today = new Date();
+    const today = getScheduleNow();
     const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
     const dates = [localDateKey(today), localDateKey(tomorrow)];
     const results = await Promise.allSettled(dates.map((date) => loadDay(city, date)));
@@ -108,7 +109,7 @@ export function usePrayerSchedule(cityId) {
   }
 
   function refreshIfDateChanged() {
-    const today = localDateKey(new Date());
+    const today = localDateKey(getScheduleNow());
     if (todaySchedule.value?.date !== today) refresh();
   }
 

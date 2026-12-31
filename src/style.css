@@ -103,7 +103,7 @@ input {
   font-weight: 750;
 }
 
-.prayer-item--upcoming {
+.prayer-item--active {
   transform: scale(1.025);
   border-color: rgb(233 194 110 / 85%);
   background: linear-gradient(110deg, rgb(182 139 57 / 32%), rgb(255 255 255 / 7%));
@@ -112,7 +112,7 @@ input {
   animation: prayer-glow 2.6s ease-in-out infinite;
 }
 
-.prayer-item--upcoming time {
+.prayer-item--active time {
   color: #f3ce7b;
 }
 

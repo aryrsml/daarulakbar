@@ -4,6 +4,7 @@ import {
   formatClock,
   formatCountdown,
   getActiveIqomah,
+  getCurrentPrayer,
   getNextPrayer,
 } from '../src/utils/signageTime.js';
 
@@ -63,8 +64,37 @@ test('iqomah countdown is active only within the configured prayer delay', () =>
   assert.equal(expired, null);
 });
 
+test('current prayer is the latest prayer whose time has passed', () => {
+  assert.equal(getCurrentPrayer(new Date(2026, 11, 30, 3, 59), today), null);
+  assert.equal(getCurrentPrayer(new Date(2026, 11, 30, 4, 30), today), 'subuh');
+  assert.equal(getCurrentPrayer(new Date(2026, 11, 30, 12, 0), today), 'dzuhur');
+  assert.equal(getCurrentPrayer(new Date(2026, 11, 30, 15, 14), today), 'dzuhur');
+  assert.equal(getCurrentPrayer(new Date(2026, 11, 30, 15, 15), today), 'ashar');
+  assert.equal(getCurrentPrayer(new Date(2026, 11, 30, 21, 0), today), 'isya');
+  assert.equal(getCurrentPrayer(new Date(2026, 11, 30, 21, 0), null), null);
+});
+
 test('invalid iqomah duration does not start a countdown', () => {
   const delays = [{ nama: 'Maghrib', jeda_solat: 'ten minutes' }];
 
   assert.equal(getActiveIqomah(new Date(2026, 11, 30, 18, 5), today, delays), null);
+});
+
+test('dzuhur iqomah countdown is disabled on Friday only', () => {
+  const delays = [{ nama: 'Dzuhur', jeda_solat: '00:10:00' }];
+
+  // 2026-12-30 is Wednesday, 2027-01-01 is Friday
+  const wednesday = getActiveIqomah(new Date(2026, 11, 30, 12, 5), today, delays);
+  const friday = getActiveIqomah(new Date(2027, 0, 1, 12, 5), today, delays);
+
+  assert.equal(wednesday?.key, 'dzuhur');
+  assert.equal(friday, null);
+});
+
+test('Friday still runs iqomah countdown for non-dzuhur prayers', () => {
+  const delays = [{ nama: 'Ashar', jeda_solat: '00:10:00' }];
+
+  const fridayAshar = getActiveIqomah(new Date(2027, 0, 1, 15, 20), today, delays);
+
+  assert.equal(fridayAshar?.key, 'ashar');
 });

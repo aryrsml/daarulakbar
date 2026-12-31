@@ -5,6 +5,7 @@ import {
   formatGregorianDate,
   formatHijriDate,
   getActiveIqomah,
+  getCurrentPrayer,
   getNextPrayer,
 } from '../utils/signageTime';
 
@@ -39,6 +40,9 @@ export function useSignageClock(todaySchedule, tomorrowSchedule, jedawaktuRows) 
   const nextPrayer = computed(() =>
     getNextPrayer(now.value, unref(todaySchedule), unref(tomorrowSchedule)),
   );
+  const currentPrayer = computed(() =>
+    getCurrentPrayer(now.value, unref(todaySchedule)),
+  );
   const activeIqomah = computed(() =>
     getActiveIqomah(now.value, unref(todaySchedule), unref(jedawaktuRows)),
   );
@@ -49,6 +53,7 @@ export function useSignageClock(todaySchedule, tomorrowSchedule, jedawaktuRows) 
     gregorianDate: computed(() => formatGregorianDate(now.value)),
     hijriDate: computed(() => formatHijriDate(now.value)),
     nextPrayer,
+    currentPrayer,
     activeIqomah,
     countdown: computed(() =>
       nextPrayer.value ? formatCountdown(now.value, nextPrayer.value.target) : null,

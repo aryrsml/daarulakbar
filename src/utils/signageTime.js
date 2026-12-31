@@ -79,12 +79,37 @@ export function getNextPrayer(now, todaySchedule, tomorrowSchedule) {
   return { ...nextFajr, key: 'subuh', target };
 }
 
+export function getCurrentPrayer(now, todaySchedule) {
+  if (!todaySchedule) return null;
+
+  let currentKey = null;
+  for (const key of countedPrayerKeys) {
+    const prayer = todaySchedule?.[key];
+    if (!prayer) continue;
+
+    const [hours, minutes] = prayer.time.split(':').map(Number);
+    const startedAt = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      hours,
+      minutes,
+    );
+    if (startedAt <= now) currentKey = key;
+  }
+
+  return currentKey;
+}
+
 export function getActiveIqomah(now, todaySchedule, delays) {
   if (!todaySchedule || !Array.isArray(delays)) return null;
+
+  const isFriday = now.getDay() === 5;
 
   for (const key of countedPrayerKeys) {
     const prayer = todaySchedule[key];
     if (!prayer) continue;
+    if (isFriday && key === 'dzuhur') continue;
 
     const prayerAliases = iqomahPrayerAliases[key];
     const delay = delays.find((item) =>

@@ -23,7 +23,7 @@ const prayer = usePrayerSchedule(cityId);
 const iqomahDelays = computed(() => masjid.data.value.jedawaktu);
 const clock = useSignageClock(prayer.todaySchedule, prayer.tomorrowSchedule, iqomahDelays);
 const dailyHadith = useDailyHadith();
-const upcomingPrayer = computed(() => clock.nextPrayer.value?.key);
+const currentPrayer = computed(() => clock.currentPrayer.value);
 const iqomahCountdown = computed(() => {
   const activeIqomah = clock.activeIqomah.value;
   return activeIqomah ? formatCountdown(clock.now.value, activeIqomah.target) : null;
@@ -143,7 +143,7 @@ onUnmounted(() => {
             v-for="item in prayerOrder"
             :key="item.key"
             class="prayer-item"
-            :class="{ 'prayer-item--upcoming': item.key === upcomingPrayer }"
+            :class="{ 'prayer-item--active': item.key === currentPrayer }"
           >
             <span>{{ item.name }}</span>
             <time>{{ prayerTime(item.key) }}</time>

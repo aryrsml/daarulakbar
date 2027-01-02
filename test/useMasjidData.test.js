@@ -69,6 +69,11 @@ const initialRows = {
   masjid_pengurus: [{ nama: 'Umar' }],
   masjid_kas_summary: [{ saldo_akhir: 1000 }],
   masjid_jedawaktu: [],
+  masjid_jedaiqamah: [{
+    wording: 'Silakan berdoa sebelum iqamah.',
+    wording_tiba_waktu_solat: 'Waktu sholat tiba, silakan bersiap.',
+    durasi_tiba_waktu_solat_menit: 7,
+  }],
 };
 
 function createFakeClient() {
@@ -148,8 +153,14 @@ async function setupTest(t, { client = createFakeClient(), configError = '', now
 test('data loads on mount and refreshes when a masjid table changes', async (t) => {
   const { masjid, client } = await setupTest(t);
 
-  assert.equal(client.queryCount, 4);
+  assert.equal(client.queryCount, 5);
   assert.equal(masjid.data.value.settings.nama_masjid, 'Masjid Uji');
+  assert.equal(masjid.data.value.jedaIqamah, 'Silakan berdoa sebelum iqamah.');
+  assert.equal(
+    masjid.data.value.wordingTibaWaktuSolat,
+    'Waktu sholat tiba, silakan bersiap.',
+  );
+  assert.equal(masjid.data.value.durasiTibaWaktuSolatMenit, 7);
   assert.equal(masjid.error.value, '');
   assert.equal(client.channels.length, 1);
 
@@ -157,7 +168,7 @@ test('data loads on mount and refreshes when a masjid table changes', async (t) 
   client.channels[0].emitChange();
   await settle();
 
-  assert.equal(client.queryCount, 8);
+  assert.equal(client.queryCount, 10);
   assert.equal(masjid.data.value.settings.nama_masjid, 'Masjid Baru');
 });
 
@@ -166,17 +177,17 @@ test('a recovered realtime subscription refreshes data, the first subscription d
 
   client.channels[0].emitStatus('SUBSCRIBED');
   await settle();
-  assert.equal(client.queryCount, 4);
+  assert.equal(client.queryCount, 5);
 
   client.rows = withRows([{ nama_masjid: 'Terlewat Saat Putus' }]);
   client.channels[0].emitStatus('CHANNEL_ERROR');
   await settle();
-  assert.equal(client.queryCount, 4);
+  assert.equal(client.queryCount, 5);
   assert.equal(masjid.data.value.settings.nama_masjid, 'Masjid Uji');
 
   client.channels[0].emitStatus('SUBSCRIBED');
   await settle();
-  assert.equal(client.queryCount, 8);
+  assert.equal(client.queryCount, 10);
   assert.equal(masjid.data.value.settings.nama_masjid, 'Terlewat Saat Putus');
 });
 
@@ -208,7 +219,7 @@ test('fallback refresh runs every 20 minutes, on reconnect, and on a date change
   client.rows = withRows([{ nama_masjid: 'Tahun Baru' }]);
   fakeWindow.runInterval(60 * 1000);
   await settle();
-  assert.equal(client.queryCount, queriesBeforeDateChecks + 4);
+  assert.equal(client.queryCount, queriesBeforeDateChecks + 5);
   assert.equal(name(), 'Tahun Baru');
 });
 
@@ -233,13 +244,13 @@ test('a slow stale response never overwrites newer data', async (t) => {
   masjid.refresh();
   await settle();
   const staleRequests = client.pending.splice(0);
-  assert.equal(staleRequests.length, 4);
+  assert.equal(staleRequests.length, 5);
 
   client.rows = withRows([{ nama_masjid: 'Terbaru' }]);
   masjid.refresh();
   await settle();
   const latestRequests = client.pending.splice(0);
-  assert.equal(latestRequests.length, 4);
+  assert.equal(latestRequests.length, 5);
 
   latestRequests.forEach((respond) => respond());
   await settle();
@@ -278,18 +289,18 @@ test('a failed date-change refresh is retried by the next date check until it su
   client.error = new Error('Wi-Fi lemah');
   fakeWindow.runInterval(60 * 1000);
   await settle();
-  assert.equal(client.queryCount, loadedQueries + 4);
+  assert.equal(client.queryCount, loadedQueries + 5);
   assert.equal(masjid.error.value, 'Gagal memuat data Supabase: Wi-Fi lemah');
 
   client.error = null;
   fakeWindow.runInterval(60 * 1000);
   await settle();
-  assert.equal(client.queryCount, loadedQueries + 8);
+  assert.equal(client.queryCount, loadedQueries + 10);
   assert.equal(masjid.error.value, '');
 
   fakeWindow.runInterval(60 * 1000);
   await settle();
-  assert.equal(client.queryCount, loadedQueries + 8);
+  assert.equal(client.queryCount, loadedQueries + 10);
 });
 
 test('unmount removes the realtime channel, timers, and the online listener', async (t) => {

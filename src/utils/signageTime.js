@@ -101,7 +101,7 @@ export function getCurrentPrayer(now, todaySchedule) {
   return currentKey;
 }
 
-const PRAYER_ANNOUNCEMENT_DURATION_MS = 15 * 60 * 1000;
+const DEFAULT_PRAYER_ANNOUNCEMENT_DURATION_MINUTES = 15;
 const FRIDAY_KHUTBAH_DURATION_MS = 30 * 60 * 1000;
 
 function getPrayerStart(now, prayer) {
@@ -157,8 +157,22 @@ export function getActiveIqomah(now, todaySchedule, delays) {
   return null;
 }
 
-export function getActiveAnnouncement(now, todaySchedule, delays) {
+export function getActiveAnnouncement(
+  now,
+  todaySchedule,
+  delays,
+  prayerAnnouncementDurationMinutes = DEFAULT_PRAYER_ANNOUNCEMENT_DURATION_MINUTES,
+) {
   if (!todaySchedule) return null;
+
+  const durationMinutes =
+    prayerAnnouncementDurationMinutes == null || prayerAnnouncementDurationMinutes === ''
+      ? DEFAULT_PRAYER_ANNOUNCEMENT_DURATION_MINUTES
+      : Number(prayerAnnouncementDurationMinutes);
+  const durationMs =
+    Number.isFinite(durationMinutes) && durationMinutes >= 0
+      ? durationMinutes * 60 * 1000
+      : DEFAULT_PRAYER_ANNOUNCEMENT_DURATION_MINUTES * 60 * 1000;
 
   const isFriday = now.getDay() === 5;
 
@@ -187,7 +201,7 @@ export function getActiveAnnouncement(now, todaySchedule, delays) {
     if (durationSeconds === 0) continue;
 
     const announcementStart = new Date(startedAt.getTime() + durationSeconds * 1000);
-    const target = new Date(announcementStart.getTime() + PRAYER_ANNOUNCEMENT_DURATION_MS);
+    const target = new Date(announcementStart.getTime() + durationMs);
     if (now >= announcementStart && now < target) {
       return {
         ...prayer,
@@ -195,7 +209,6 @@ export function getActiveAnnouncement(now, todaySchedule, delays) {
         target,
         variant: 'prayer',
         title: 'Waktu sholat telah tiba',
-        subtitle: 'Masuk barisan, luruskan niat, rapatkan shaf',
       };
     }
   }

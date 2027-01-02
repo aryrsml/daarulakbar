@@ -339,6 +339,10 @@ input {
   background: #e9c26e;
 }
 
+.announcement-rule--separator {
+  margin: clamp(1.2rem, 3vh, 2.6rem) 0;
+}
+
 .announcement-screen h1 {
   max-width: 92vw;
   margin: 0;
@@ -359,6 +363,10 @@ input {
   font-weight: 600;
   line-height: 1.4;
   text-wrap: balance;
+}
+
+.announcement-subtitle--main {
+  margin-top: 0;
 }
 
 .welcome-rule {
@@ -1008,7 +1016,7 @@ input {
     bottom: 0;
     left: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0.25rem;
     padding: 0.45rem 0.4rem calc(0.45rem + env(safe-area-inset-bottom));
     border-top: 1px solid rgb(255 255 255 / 12%);

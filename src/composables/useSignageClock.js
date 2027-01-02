@@ -11,7 +11,12 @@ import {
   getNextPrayer,
 } from '../utils/signageTime';
 
-export function useSignageClock(todaySchedule, tomorrowSchedule, jedawaktuRows) {
+export function useSignageClock(
+  todaySchedule,
+  tomorrowSchedule,
+  jedawaktuRows,
+  prayerAnnouncementDurationMinutes,
+) {
   const readNow = createNowSource();
   const now = ref(readNow());
   let timer;
@@ -34,7 +39,12 @@ export function useSignageClock(todaySchedule, tomorrowSchedule, jedawaktuRows) 
     getActiveIqomah(now.value, unref(todaySchedule), unref(jedawaktuRows)),
   );
   const activeAnnouncement = computed(() =>
-    getActiveAnnouncement(now.value, unref(todaySchedule), unref(jedawaktuRows)),
+    getActiveAnnouncement(
+      now.value,
+      unref(todaySchedule),
+      unref(jedawaktuRows),
+      unref(prayerAnnouncementDurationMinutes),
+    ),
   );
 
   return {

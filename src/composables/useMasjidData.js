@@ -9,7 +9,15 @@ const fallbackRefreshMs = 20 * 60 * 1000;
 const dateCheckMs = 60 * 1000;
 
 export function useMasjidData(client, configError = '') {
-  const data = ref({ settings: null, pengurus: [], kas: null, jedawaktu: [] });
+  const data = ref({
+    settings: null,
+    pengurus: [],
+    kas: null,
+    jedawaktu: [],
+    jedaIqamah: null,
+    wordingTibaWaktuSolat: null,
+    durasiTibaWaktuSolatMenit: null,
+  });
   const error = ref('');
   const loading = ref(false);
   let fallbackTimer;

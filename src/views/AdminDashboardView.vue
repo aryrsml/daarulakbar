@@ -14,9 +14,16 @@ const sections = [
   { id: 'pengurus', label: 'Pengurus' },
   { id: 'kas', label: 'Kas' },
   { id: 'jedawaktu', label: 'Jeda iqomah' },
+  { id: 'wording', label: 'Wording' },
 ];
 const activeSection = ref('settings');
-const adminData = ref({ settings: null, pengurus: [], kas: [], jedawaktu: [] });
+const adminData = ref({
+  settings: null,
+  pengurus: [],
+  kas: [],
+  jedawaktu: [],
+  jedaIqamah: null,
+});
 const loading = ref(true);
 const busy = ref('');
 const error = ref('');
@@ -36,6 +43,12 @@ const settingsForm = reactive({
 const pengurusForm = reactive({ id: null, nama: '', jabatan: '', urutan: 0, is_active: true });
 const kasForm = reactive({ id: null, periode: '', pemasukan: 0, pengeluaran: 0, saldo_akhir: 0 });
 const jedawaktuForm = reactive({ id: null, nama: 'Subuh', minutes: 10 });
+const jedaIqamahForm = reactive({
+  id: null,
+  wording: '',
+  wording_tiba_waktu_solat: '',
+  durasi_tiba_waktu_solat_menit: 15,
+});
 
 const currentSection = computed(
   () => sections.find((section) => section.id === activeSection.value)?.label,
@@ -57,12 +70,22 @@ function assignSettings(settings) {
   });
 }
 
+function assignJedaIqamah(record) {
+  Object.assign(jedaIqamahForm, {
+    id: record?.id ?? null,
+    wording: record?.wording ?? '',
+    wording_tiba_waktu_solat: record?.wording_tiba_waktu_solat ?? '',
+    durasi_tiba_waktu_solat_menit: record?.durasi_tiba_waktu_solat_menit ?? 15,
+  });
+}
+
 async function loadData() {
   loading.value = true;
   error.value = '';
   try {
     adminData.value = await fetchMasjidAdminData(supabase);
     assignSettings(adminData.value.settings);
+    assignJedaIqamah(adminData.value.jedaIqamah);
   } catch (cause) {
     error.value = `Gagal memuat data: ${cause.message}`;
   } finally {
@@ -93,6 +116,26 @@ async function saveRecord(section, table, form, values, reset) {
     setMessage('Data berhasil disimpan.');
   } catch (cause) {
     setMessage(`Gagal menyimpan data: ${cause.message}`, true);
+  } finally {
+    busy.value = '';
+  }
+}
+
+async function saveJedaIqamah() {
+  busy.value = 'wording';
+  setMessage('');
+  try {
+    const saved = await saveMasjidRecord(supabase, 'masjid_jedaiqamah', {
+      id: jedaIqamahForm.id,
+      wording: jedaIqamahForm.wording.trim(),
+      wording_tiba_waktu_solat: jedaIqamahForm.wording_tiba_waktu_solat.trim() || null,
+      durasi_tiba_waktu_solat_menit: Number(jedaIqamahForm.durasi_tiba_waktu_solat_menit),
+    });
+    adminData.value = { ...adminData.value, jedaIqamah: saved };
+    assignJedaIqamah(saved);
+    setMessage('Wording iqamah berhasil disimpan.');
+  } catch (cause) {
+    setMessage(`Gagal menyimpan wording iqamah: ${cause.message}`, true);
   } finally {
     busy.value = '';
   }
@@ -496,7 +539,54 @@ onBeforeUnmount(clearImageSelection);
         </div>
       </section>
 
-      <section v-else class="admin-section">
+      <section v-else-if="activeSection === 'wording'" class="admin-section">
+        <div class="admin-section-heading">
+          <div>
+            <p class="eyebrow">PESAN LAYAR IQAMAH</p>
+            <h2>{{ currentSection }}</h2>
+          </div>
+        </div>
+        <form class="admin-form" @submit.prevent="saveJedaIqamah">
+          <label>
+            Wording selama jeda iqamah
+            <textarea
+              v-model.trim="jedaIqamahForm.wording"
+              rows="4"
+              maxlength="600"
+              required
+            ></textarea>
+          </label>
+          <label>
+            Wording saat waktu sholat tiba
+            <textarea
+              v-model.trim="jedaIqamahForm.wording_tiba_waktu_solat"
+              rows="4"
+              maxlength="600"
+            ></textarea>
+          </label>
+          <label>
+            Durasi layar sebelum kembali ke layar utama (menit)
+            <input
+              v-model.number="jedaIqamahForm.durasi_tiba_waktu_solat_menit"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              step="1"
+              required
+            />
+          </label>
+          <div class="admin-form-actions">
+            <button class="admin-button" type="submit" :disabled="busy === 'wording'">
+              {{ busy === 'wording' ? 'Menyimpan...' : 'Simpan wording' }}
+            </button>
+          </div>
+          <p class="admin-hint">
+            Wording kedua menggantikan judul layar setelah countdown. Jika dikosongkan, judul bawaan digunakan. Durasi 0 langsung kembali ke layar utama.
+          </p>
+        </form>
+      </section>
+
+      <section v-else-if="activeSection === 'jedawaktu'" class="admin-section">
         <div class="admin-section-heading">
           <div>
             <p class="eyebrow">PENGATURAN WAKTU SHOLAT</p>

@@ -12,7 +12,7 @@ import { formatCountdown, prayerOrder } from '../utils/signageTime';
 const defaultSettings = {
   nama_masjid: 'Masjid Daarul Akbar',
   lokasi: 'Indonesia',
-  kota_id_myquran: '1301',
+  kota_id_myquran: '1108',
   static_footer_text: 'JAGA KETENANGAN, LURUS DAN RAPATKAN SHAF',
 };
 
@@ -21,10 +21,28 @@ const settings = computed(() => ({ ...defaultSettings, ...masjid.data.value.sett
 const cityId = computed(() => settings.value.kota_id_myquran);
 const prayer = usePrayerSchedule(cityId);
 const iqomahDelays = computed(() => masjid.data.value.jedawaktu);
-const clock = useSignageClock(prayer.todaySchedule, prayer.tomorrowSchedule, iqomahDelays);
-const dailyHadith = useDailyHadith();
+const iqomahWording = computed(
+  () =>
+    masjid.data.value.jedaIqamah ||
+    'Sesungguhnya doa yang tidak tertolak adalah doa di antara adzan dan iqamah, maka berdoalah',
+);
+const clock = useSignageClock(
+  prayer.todaySchedule,
+  prayer.tomorrowSchedule,
+  iqomahDelays,
+  computed(() => masjid.data.value.durasiTibaWaktuSolatMenit),
+);
 const currentPrayer = computed(() => clock.currentPrayer.value);
+const hadithPeriod = computed(() =>
+  currentPrayer.value ?? (prayer.todaySchedule.value ? 'isya' : null),
+);
+const dailyHadith = useDailyHadith(hadithPeriod);
 const activeAnnouncement = computed(() => clock.activeAnnouncement.value);
+const prayerAnnouncementWording = computed(
+  () =>
+    masjid.data.value.wordingTibaWaktuSolat?.trim() ||
+    'Masuk barisan, luruskan niat, rapatkan shaf',
+);
 const screenMode = computed(() => {
   if (clock.activeIqomah.value) return 'iqomah';
   if (activeAnnouncement.value) return 'announcement';
@@ -138,7 +156,10 @@ onUnmounted(() => {
         <h1>Waktu Iqomah</h1>
         <h2>{{ clock.activeIqomah.value.name }}</h2>
         <strong class="iqomah-countdown">{{ iqomahCountdown }}</strong>
-        <p>Sesungguhnya doa yang tidak tertolak adalah doa di antara adzan dan iqamah, maka berdoalah</p>
+        <p v-if="masjid.error.value" class="data-status" role="status">
+          {{ masjid.error.value }}
+        </p>
+        <p>{{ iqomahWording }}</p>
       </section>
 
       <section
@@ -148,10 +169,22 @@ onUnmounted(() => {
         role="status"
         aria-live="off"
       >
-        <span class="announcement-rule"></span>
-        <h1>{{ activeAnnouncement.title }}</h1>
-        <p v-if="activeAnnouncement.subtitle" class="announcement-subtitle">
-          {{ activeAnnouncement.subtitle }}
+        <template v-if="activeAnnouncement.variant === 'prayer'">
+          <h1>Waktu Sholat Telah Tiba</h1>
+          <span class="announcement-rule announcement-rule--separator"></span>
+          <p class="announcement-subtitle announcement-subtitle--main">
+            {{ prayerAnnouncementWording }}
+          </p>
+        </template>
+        <template v-else>
+          <span class="announcement-rule"></span>
+          <h1>{{ activeAnnouncement.title }}</h1>
+          <p v-if="activeAnnouncement.subtitle" class="announcement-subtitle">
+            {{ activeAnnouncement.subtitle }}
+          </p>
+        </template>
+        <p v-if="masjid.error.value" class="data-status" role="status">
+          {{ masjid.error.value }}
         </p>
       </section>
 

@@ -39,9 +39,11 @@ Override ini hanya aktif di mode development (`import.meta.env.DEV`) dan diabaik
 ## Data dan integrasi
 
 - Jadwal sholat harian diambil dari API MyQuran dan di-cache per tanggal pada `localStorage`.
-- Hadis harian diambil dari endpoint acak MyQuran dan di-cache per tanggal; jeda iqomah dari `masjid_jedawaktu` menampilkan layar khusus selama countdown berlangsung.
-- Data signage hanya membaca tabel ber-prefix `masjid_`: `masjid_settings`, `masjid_pengurus`, `masjid_kas_summary`, dan `masjid_jedawaktu`.
+- Hadis random diambil dari MyQuran setiap pergantian waktu sholat, lalu di-cache per tanggal dan waktu sholat pada `localStorage`; saat jaringan bermasalah, hadis tersimpan atau hadis sebelumnya tetap dipakai sebagai fallback.
+- Jeda iqomah dari `masjid_jedawaktu` menampilkan layar khusus selama countdown berlangsung. Wording dan durasi layar tiba waktu sholat diambil dari `masjid_jedaiqamah`; durasinya diatur dalam menit lewat kolom `durasi_tiba_waktu_solat_menit` (default 15).
+- Data signage hanya membaca tabel ber-prefix `masjid_`: `masjid_settings`, `masjid_pengurus`, `masjid_kas_summary`, `masjid_jedawaktu`, dan `masjid_jedaiqamah`.
 - Rute admin tersedia di `/admin/login` dan `/admin`.
+- Menu **Wording** di `/admin` mengatur teks layar jeda iqamah dan teks saat waktu sholat tiba.
 - Jalankan SQL pada [supabase-schema.md](./supabase-schema.md) di SQL Editor proyek Supabase sebelum mengaktifkan integrasi data.
 - Beri claim `app_metadata.masjid_admin: true` pada akun admin; SQL melindungi semua perubahan tabel masjid dengan claim tersebut.
 - Untuk upload background, bucket `masjid-assets` harus tersedia dan kebijakan Storage harus mengizinkan akun admin mengunggah. Konfigurasikan kebijakan bucket melalui Supabase Dashboard; aplikasi tidak mengubah tabel Storage bersama.

@@ -1,6 +1,6 @@
-import { onMounted, onUnmounted, ref } from 'vue';
-import { localDateKey } from '../utils/signageTime';
-import { fetchRandomHadith } from '../services/dailyHadith';
+import { onMounted, onUnmounted, ref, unref, watch } from 'vue';
+import { localDateKey } from '../utils/signageTime.js';
+import { fetchRandomHadith } from '../services/dailyHadith.js';
 
 const cacheKey = 'masjid_hadis_cache';
 
@@ -19,45 +19,84 @@ function readCache() {
     const raw = localStorage.getItem(cacheKey);
     if (!raw) return { cache: null, warning: '' };
 
-    const cache = JSON.parse(raw);
-    if (typeof cache.date !== 'string' || !isHadith(cache.hadith)) {
+    const stored = JSON.parse(raw);
+    if (typeof stored.date !== 'string') {
       throw new Error('Format cache hadis tidak valid.');
     }
-    return { cache, warning: '' };
+
+    let hadiths;
+    if (stored.hadiths !== undefined) {
+      hadiths = stored.hadiths;
+    } else if (isHadith(stored.hadith)) {
+      hadiths = { legacy: stored.hadith };
+    } else {
+      throw new Error('Format cache hadis tidak valid.');
+    }
+    if (
+      !hadiths ||
+      typeof hadiths !== 'object' ||
+      Array.isArray(hadiths) ||
+      Object.values(hadiths).some((hadith) => !isHadith(hadith)) ||
+      (stored.latest !== undefined && !isHadith(stored.latest))
+    ) {
+      throw new Error('Format cache hadis tidak valid.');
+    }
+
+    const latest = isHadith(stored.latest)
+      ? stored.latest
+      : Object.values(hadiths).at(-1) ?? null;
+    return { cache: { date: stored.date, hadiths, latest }, warning: '' };
   } catch (cause) {
     return { cache: null, warning: `Cache hadis tidak dapat dibaca: ${cause.message}` };
   }
 }
 
-export function useDailyHadith() {
+function getCachedFallback(cache, period) {
+  return cache?.hadiths[period] ?? cache?.latest ?? null;
+}
+
+export function useDailyHadith(prayerPeriod) {
   const hadith = ref(null);
   const error = ref('');
   const loading = ref(false);
   let activeDate = localDateKey(new Date());
   let loadedDate = '';
+  let loadedPeriod = '';
   let requestId = 0;
   let refreshTimer;
 
-  async function refresh() {
-    const date = localDateKey(new Date());
-    const { cache, warning: cacheWarning } = readCache();
-    if (cache?.date === date) {
-      hadith.value = cache.hadith;
-      loadedDate = date;
-      error.value = cacheWarning;
-      return;
-    }
-    if (cache) hadith.value = cache.hadith;
+  async function refresh(period = unref(prayerPeriod)) {
+    if (!period) return;
 
     const currentRequest = ++requestId;
+    const date = localDateKey(new Date());
+    const { cache, warning: cacheWarning } = readCache();
+    if (cache?.date === date && isHadith(cache.hadiths[period])) {
+      hadith.value = cache.hadiths[period];
+      loadedDate = date;
+      loadedPeriod = period;
+      error.value = cacheWarning;
+      loading.value = false;
+      return;
+    }
+
+    if (!hadith.value) hadith.value = getCachedFallback(cache, period);
+
     loading.value = true;
     try {
       const nextHadith = await fetchRandomHadith();
       if (currentRequest !== requestId) return;
       hadith.value = nextHadith;
       loadedDate = date;
+      loadedPeriod = period;
+
+      const hadiths = cache?.date === date ? { ...cache.hadiths } : {};
+      hadiths[period] = nextHadith;
       try {
-        localStorage.setItem(cacheKey, JSON.stringify({ date, hadith: nextHadith }));
+        localStorage.setItem(
+          cacheKey,
+          JSON.stringify({ date, hadiths, latest: nextHadith }),
+        );
         error.value = cacheWarning;
       } catch (cause) {
         error.value = `Hadis dimuat, tetapi gagal disimpan ke cache: ${cause.message}`;
@@ -66,7 +105,7 @@ export function useDailyHadith() {
       if (currentRequest !== requestId) return;
       error.value = [
         cacheWarning,
-        cache ? `Menampilkan hadis cache tanggal ${cache.date}.` : '',
+        hadith.value ? 'Menampilkan hadis tersimpan sebagai fallback.' : '',
         `Gagal memuat hadis: ${cause.message}`,
       ].filter(Boolean).join(' ');
     } finally {
@@ -83,11 +122,21 @@ export function useDailyHadith() {
   }
 
   function refreshWhenOnline() {
-    if (loadedDate !== localDateKey(new Date())) refresh();
+    const period = unref(prayerPeriod);
+    if (period && (loadedDate !== localDateKey(new Date()) || loadedPeriod !== period)) {
+      refresh(period);
+    }
   }
 
+  watch(
+    () => unref(prayerPeriod),
+    (period) => {
+      if (period) refresh(period);
+    },
+  );
+
   onMounted(() => {
-    refresh();
+    if (unref(prayerPeriod)) refresh();
     refreshTimer = window.setInterval(checkDate, 60_000);
     window.addEventListener('online', refreshWhenOnline);
   });

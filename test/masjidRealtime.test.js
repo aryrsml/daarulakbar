@@ -7,6 +7,7 @@ const masjidTables = [
   'masjid_pengurus',
   'masjid_kas_summary',
   'masjid_jedawaktu',
+  'masjid_jedaiqamah',
 ];
 
 function createFakeClient() {

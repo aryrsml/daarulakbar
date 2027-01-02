@@ -3,20 +3,27 @@ export const tables = {
   pengurus: 'masjid_pengurus',
   kas: 'masjid_kas_summary',
   jedawaktu: 'masjid_jedawaktu',
+  jedaIqamah: 'masjid_jedaiqamah',
 };
 
 const writableTables = new Set(Object.values(tables));
 const deletableTables = new Set([tables.pengurus, tables.kas, tables.jedawaktu]);
 
 export async function fetchMasjidData(client) {
-  const [settingsResult, pengurusResult, kasResult, jedawaktuResult] = await Promise.all([
-    client.from(tables.settings).select('*').order('updated_at', { ascending: false }).limit(1),
-    client.from(tables.pengurus).select('*').eq('is_active', true).order('urutan'),
-    client.from(tables.kas).select('*').order('updated_at', { ascending: false }).limit(1),
-    client.from(tables.jedawaktu).select('*').order('nama'),
-  ]);
+  const [settingsResult, pengurusResult, kasResult, jedawaktuResult, jedaIqamahResult] =
+    await Promise.all([
+      client.from(tables.settings).select('*').order('updated_at', { ascending: false }).limit(1),
+      client.from(tables.pengurus).select('*').eq('is_active', true).order('urutan'),
+      client.from(tables.kas).select('*').order('updated_at', { ascending: false }).limit(1),
+      client.from(tables.jedawaktu).select('*').order('nama'),
+      client
+        .from(tables.jedaIqamah)
+        .select('*')
+        .order('updated_at', { ascending: false })
+        .limit(1),
+    ]);
 
-  const results = [settingsResult, pengurusResult, kasResult, jedawaktuResult];
+  const results = [settingsResult, pengurusResult, kasResult, jedawaktuResult, jedaIqamahResult];
   const failed = results.find((result) => result.error);
   if (failed) throw failed.error;
 
@@ -25,18 +32,28 @@ export async function fetchMasjidData(client) {
     pengurus: pengurusResult.data ?? [],
     kas: kasResult.data?.[0] ?? null,
     jedawaktu: jedawaktuResult.data ?? [],
+    jedaIqamah: jedaIqamahResult.data?.[0]?.wording ?? null,
+    wordingTibaWaktuSolat: jedaIqamahResult.data?.[0]?.wording_tiba_waktu_solat ?? null,
+    durasiTibaWaktuSolatMenit:
+      jedaIqamahResult.data?.[0]?.durasi_tiba_waktu_solat_menit ?? null,
   };
 }
 
 export async function fetchMasjidAdminData(client) {
-  const [settingsResult, pengurusResult, kasResult, jedawaktuResult] = await Promise.all([
-    client.from(tables.settings).select('*').order('updated_at', { ascending: false }).limit(1),
-    client.from(tables.pengurus).select('*').order('urutan'),
-    client.from(tables.kas).select('*').order('updated_at', { ascending: false }),
-    client.from(tables.jedawaktu).select('*').order('nama'),
-  ]);
+  const [settingsResult, pengurusResult, kasResult, jedawaktuResult, jedaIqamahResult] =
+    await Promise.all([
+      client.from(tables.settings).select('*').order('updated_at', { ascending: false }).limit(1),
+      client.from(tables.pengurus).select('*').order('urutan'),
+      client.from(tables.kas).select('*').order('updated_at', { ascending: false }),
+      client.from(tables.jedawaktu).select('*').order('nama'),
+      client
+        .from(tables.jedaIqamah)
+        .select('*')
+        .order('updated_at', { ascending: false })
+        .limit(1),
+    ]);
 
-  const results = [settingsResult, pengurusResult, kasResult, jedawaktuResult];
+  const results = [settingsResult, pengurusResult, kasResult, jedawaktuResult, jedaIqamahResult];
   const failed = results.find((result) => result.error);
   if (failed) throw failed.error;
 
@@ -45,6 +62,7 @@ export async function fetchMasjidAdminData(client) {
     pengurus: pengurusResult.data ?? [],
     kas: kasResult.data ?? [],
     jedawaktu: jedawaktuResult.data ?? [],
+    jedaIqamah: jedaIqamahResult.data?.[0] ?? null,
   };
 }
 
@@ -54,7 +72,7 @@ export async function saveMasjidRecord(client, table, record) {
   }
 
   const { id, ...values } = record;
-  if (table === tables.settings || table === tables.kas) {
+  if (table === tables.settings || table === tables.kas || table === tables.jedaIqamah) {
     values.updated_at = new Date().toISOString();
   }
 

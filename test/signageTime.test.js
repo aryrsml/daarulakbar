@@ -111,9 +111,27 @@ test('announcement appears for 15 minutes after iqomah countdown ends', () => {
   assert.equal(early, null);
   assert.equal(active.key, 'maghrib');
   assert.equal(active.title, 'Waktu sholat telah tiba');
-  assert.equal(active.subtitle, 'Masuk barisan, luruskan niat, rapatkan shaf');
   assert.equal(active.target.getMinutes(), 25);
   assert.equal(middle.key, 'maghrib');
+  assert.equal(expired, null);
+});
+
+test('prayer announcement returns to the main screen after the configured duration', () => {
+  const delays = [{ nama: 'Maghrib', jeda_solat: '00:10:00' }];
+  const active = getActiveAnnouncement(
+    new Date(2026, 11, 30, 18, 14, 59),
+    today,
+    delays,
+    5,
+  );
+  const expired = getActiveAnnouncement(
+    new Date(2026, 11, 30, 18, 15),
+    today,
+    delays,
+    5,
+  );
+
+  assert.equal(active?.target.getMinutes(), 15);
   assert.equal(expired, null);
 });
 

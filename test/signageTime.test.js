@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   formatClock,
   formatCountdown,
+  formatHijriDate,
   getActiveAnnouncement,
   getActiveIqomah,
   getCurrentPrayer,
@@ -52,6 +53,10 @@ test('countdown formats remaining time as HH:MM:SS', () => {
 
 test('clock always uses HH:MM:SS separators', () => {
   assert.equal(formatClock(new Date(2026, 11, 30, 1, 2, 3)), '01:02:03');
+});
+
+test('Hijri date uses a consistent Umm al-Qura calendar conversion', () => {
+  assert.equal(formatHijriDate(new Date(2027, 0, 2, 12)), '24 Rajab 1448 H');
 });
 
 test('iqomah countdown is active only within the configured prayer delay', () => {

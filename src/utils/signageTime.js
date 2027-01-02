@@ -1,3 +1,5 @@
+import moment from 'moment-hijri';
+
 export const prayerOrder = [
   { key: 'subuh', name: 'Subuh' },
   { key: 'syuruq', name: 'Syuruq' },
@@ -8,6 +10,20 @@ export const prayerOrder = [
 ];
 
 const countedPrayerKeys = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+const hijriMonths = [
+  'Muharam',
+  'Safar',
+  'Rabiulawal',
+  'Rabiulakhir',
+  'Jumadilawal',
+  'Jumadilakhir',
+  'Rajab',
+  'Syakban',
+  'Ramadan',
+  'Syawal',
+  'Zulkaidah',
+  'Zulhijah',
+];
 const iqomahPrayerAliases = {
   subuh: ['subuh', 'shubuh', 'fajr'],
   dzuhur: ['dzuhur', 'zuhur', 'dhuhr'],
@@ -39,11 +55,10 @@ export function formatGregorianDate(date) {
 }
 
 export function formatHijriDate(date) {
-  return new Intl.DateTimeFormat('id-ID-u-ca-islamic', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(date);
+  const hijriDate = moment(date);
+  if (!hijriDate.isValid()) return 'Invalid Date';
+
+  return `${hijriDate.iDate()} ${hijriMonths[hijriDate.iMonth()]} ${hijriDate.iYear()} H`;
 }
 
 export function getNextPrayer(now, todaySchedule, tomorrowSchedule) {
